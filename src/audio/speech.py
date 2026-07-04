@@ -2,41 +2,53 @@ import speech_recognition as sr
 
 recognizer = sr.Recognizer()
 
-# Adjusted for your headset mic. Set the correct device_index after listing.
-mic = sr.Microphone(device_index=1)  # Change 1 to the correct index based on your list
-
-
-recognizer.energy_threshold = 200
+recognizer.energy_threshold = 250
 recognizer.dynamic_energy_threshold = True
-recognizer.pause_threshold = 0.6
+recognizer.pause_threshold = 0.8
+recognizer.non_speaking_duration = 0.5
+
+mic = sr.Microphone(device_index=1)
+
+
+# Run only once when Jarvis starts
+with mic as source:
+    print("Calibrating microphone...")
+    recognizer.adjust_for_ambient_noise(source, duration=2)
+
+print("Microphone Ready")
 
 
 def listen():
     with mic as source:
-        print("Listening...")
-        recognizer.adjust_for_ambient_noise(source, duration=1)
+
+        print("🎤 Listening...")
 
         try:
             audio = recognizer.listen(
                 source,
-                timeout=10,
-                phrase_time_limit=5
+                timeout=None,
+                phrase_time_limit=8
             )
 
             text = recognizer.recognize_google(audio)
 
-            print("You said:", text)
+            text = text.lower().strip()
 
-            return text.lower()
+            if text:
+                print("You said:", text)
 
-        except sr.WaitTimeoutError:
-            print("No speech detected.")
-            return ""
+            return text
 
         except sr.UnknownValueError:
-            print("Sorry, I couldn't understand you.")
             return ""
 
-        except sr.RequestError as e:
-            print("Google Speech Recognition error:",)
-            
+        except sr.WaitTimeoutError:
+            return ""
+
+        except sr.RequestError:
+            print("Internet connection problem.")
+            return ""
+
+        except Exception as e:
+            print("Speech Error:", e)
+            return ""
