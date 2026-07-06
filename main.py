@@ -7,48 +7,65 @@ from src.core.executor import execute
 
 
 def run_assistant():
-    speak("Jarvis is ready")
+    """Main assistant loop."""
+
+    print("=" * 50)
+    print("Jarvis AI Assistant Started")
+    print("=" * 50)
+
+    speak("Jarvis is ready.")
 
     while True:
+        try:
+            # ---------------- LISTEN ---------------- #
+            text = listen()
 
-        # ================= LISTEN ================= #
-        text = listen()
-
-        if not text or len(text.strip()) < 2:
-            continue
-
-        # ================= CLEAN ================= #
-        command = clean_command(text)
-
-        print("\nCommand:", command)
-
-        # ================= SPLIT MULTIPLE COMMANDS ================= #
-        commands_list = [cmd.strip() for cmd in command.split(" and ")]
-
-        # ================= PROCESS EACH COMMAND ================= #
-        for cmd in commands_list:
-
-            task_type = route(cmd)
-
-            print("Task Type:", task_type)
-
-            # ============== EXIT ============== #
-            if task_type == "exit":
-                speak("Goodbye")
-                print("Shutting down Jarvis...")
-                return
-
-            # ============== IGNORE ============== #
-            if task_type == "ignore":
+            if not text:
                 continue
 
-            # ============== EXECUTE ============== #
-            response = execute(task_type, cmd, speak)
+            # ---------------- CLEAN ---------------- #
+            command = clean_command(text)
 
-            # ============== AI RESPONSE ============== #
-            if response:
-                print("Jarvis:", response)
-                speak(response)
+            if not command:
+                continue
+
+            print(f"\nCommand : {command}")
+
+            # Split multiple commands
+            commands = [
+                cmd.strip()
+                for cmd in command.split(" and ")
+                if cmd.strip()
+            ]
+
+            for cmd in commands:
+
+                task_type = route(cmd)
+
+                print(f"Task Type : {task_type}")
+
+                response = execute(task_type, cmd, speak)
+
+                if response:
+
+                    print(f"Jarvis : {response}")
+
+                    # Exit command
+                    if task_type == "exit":
+                        speak(response)
+                        print("Shutting down Jarvis...")
+                        return
+
+                    speak(response)
+
+        except KeyboardInterrupt:
+            print("\nStopping Jarvis...")
+            speak("Goodbye.")
+            break
+
+        except Exception as e:
+            print(f"\nMain Loop Error : {e}")
+            speak("Sorry, something went wrong.")
 
 
 if __name__ == "__main__":
